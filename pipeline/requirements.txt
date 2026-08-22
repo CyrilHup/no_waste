@@ -1,0 +1,6 @@
+# Dépendances Python du pipeline et des scripts de maintenance
+pandas<2.0
+openpyxl
+arcgis
+supabase
+geopy

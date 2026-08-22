@@ -2,6 +2,20 @@
 
 A web application for finding and managing recycling points on an interactive map. Users can browse recycling points clustered on a Leaflet map, search for locations, add new recycling points, and update existing ones.
 
+The repository also contains the full data pipeline that feeds the database:
+
+```
+ourecycler.fr ──> pipeline/scrape.js ──> Excel
+                                          │
+                        pipeline/reverse_geocode.py  (ArcGIS reverse geocoding)
+                                          │
+                        pipeline/xls_to_sql.py ──> Supabase ◄── scripts/merge_duplicates.py (dedup)
+                                                       │
+                                     server/server.mjs (Express API)
+                                                       │
+                                       Next.js map UI (Leaflet)
+```
+
 ## ✨ Features
 
 - **Interactive Map**: OpenStreetMap-based map with marker clustering for browsing recycling points
@@ -58,6 +72,37 @@ npm run dev
 
 This runs both the Next.js frontend and the Express API server concurrently. Open [http://localhost:3000](http://localhost:3000) in your browser, then navigate to `/map`.
 
+## 🗃️ Data Pipeline (`pipeline/`)
+
+Scripts that collect, enrich, and load the recycling-point dataset (merged from the former `data-scraping` project):
+
+| Step | Script | Description |
+|------|--------|-------------|
+| 1. Scrape | `scrape.js` | Scrapes drop-off point coordinates from ourecycler.fr with Puppeteer + Cheerio |
+| 2. Geocode | `reverse_geocode.py` | Fills missing addresses via ArcGIS reverse geocoding (Excel in/out, checkpoints every 5000 rows) |
+| 3. Load | `xls_to_sql.py` | Converts the final Excel and bulk-inserts it into the Supabase table `points_recyclage` |
+
+```bash
+cd pipeline
+npm install          # Puppeteer deps for scrape.js
+npm run scrape       # step 1
+pip install -r requirements.txt   # Python deps for steps 2-3
+python reverse_geocode.py         # step 2
+python xls_to_sql.py              # step 3
+```
+
+The Python scripts read `SUPABASE_URL` and `SUPABASE_KEY` from environment variables (same values as the root `.env`).
+
+## 🔧 Maintenance Scripts (`scripts/`)
+
+- `merge_duplicates.py` - fetches the whole `recycling_points` table from Supabase, merges rows sharing the same address within 0.01 km, then rewrites the deduplicated dataset.
+
+```bash
+python scripts/merge_duplicates.py
+```
+
+> Note: requires `pandas < 2.0` (already pinned in `pipeline/requirements.txt`) because it relies on `DataFrame.append`.
+
 ## 📡 API Endpoints
 
 The Express server exposes the following REST endpoints:
@@ -82,9 +127,11 @@ The Express server exposes the following REST endpoints:
 │   ├── AddPointForm.js     # Form to add a recycling point
 │   └── FilterComponent.js  # Map filters
 ├── lib/
-│   └── supabaseClient.js   # Supabase client
+│   │── supabaseClient.js   # Supabase client
 ├── server/
 │   └── server.mjs          # Express API server (Supabase-backed)
+├── pipeline/               # Data pipeline (scraping → geocoding → Supabase load)
+├── scripts/                # DB maintenance scripts (deduplication)
 └── backup/                 # Older component versions (kept for reference)
 ```
 

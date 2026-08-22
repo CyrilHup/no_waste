@@ -1,0 +1,13 @@
+{
+  "name": "no-waste-pipeline",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Scraping pipeline for French recycling points (ourecycler.fr via Puppeteer)",
+  "scripts": {
+    "scrape": "node scrape.js"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0-rc.12",
+    "puppeteer": "^22.12.0"
+  }
+}
