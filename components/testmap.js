@@ -59,7 +59,7 @@ const fetchPointsWithinBounds = async (bounds) => {
   }
   try {
     const response = await fetch(
-      `${backendUrl}/api/recycling-points?ne_lat=${_northEast.lat}&ne_lng=${_northEast.lng}&sw_lat=${_southWest.lat}&sw_lng=${_southWest.lng}&limit=100`
+      `${backendUrl}/api/recycling-points?ne_lat=${_northEast.lat}&ne_lng=${_northEast.lng}&sw_lat=${_southWest.lat}&sw_lng=${_southWest.lng}&limit=1000`
     );
     if (!response.ok) {
       throw new Error("Network response was not ok");
